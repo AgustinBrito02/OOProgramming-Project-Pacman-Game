@@ -8,7 +8,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-public abstract class Item implements Comparable<Item> {
+public abstract class Item extends Entity implements Comparable<Item> {
 
     //Nested types
 
@@ -53,16 +53,14 @@ public abstract class Item implements Comparable<Item> {
 
     private final String name;
     private final char symbol;
-    private int x, y;
     private boolean collected;
 
     protected Item() { this("Unknown item", '?'); }
     protected Item(String name, char symbol) { this(name, symbol, -1, -1); }
     protected Item(String name, char symbol, int x, int y) {
+    	super(x,y);
         this.name = name;
         this.symbol = symbol;
-        this.x = x;
-        this.y = y;
     }
 
     protected abstract void apply(GameContext ctx);
@@ -80,15 +78,12 @@ public abstract class Item implements Comparable<Item> {
 
     public String getName() { return name; }
     public char getSymbol() { return symbol; }
-    public int getX() { return x; }
-    public int getY() { return y; }
     public boolean isCollected() { return collected; }
-    public void setPosition(int x, int y) { this.x = x; this.y = y; }
 
     @Override
     public String toString() {
         return getClass().getSimpleName() + " '" + name + "' [" + symbol + "] at ("
-                + x + "," + y + ") - " + getDescription();
+                + getX() + "," + getY() + ") - " + getDescription();
     }
 
     @Override
@@ -96,18 +91,18 @@ public abstract class Item implements Comparable<Item> {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Item other = (Item) o;
-        return x == other.x && y == other.y && name.equals(other.name);
+        return getX() == other.getX() && getY() == other.getY() && name.equals(other.name);
     }
 
     @Override
-    public int hashCode() { return Objects.hash(getClass(), name, x, y); }
+    public int hashCode() { return Objects.hash(getClass(), name, getX(), getY()); }
 
     // Order: name, then row, then column. 
     @Override
     public int compareTo(Item other) {
         int c = name.compareTo(other.name);
-        if (c == 0) c = Integer.compare(x, other.x);
-        if (c == 0) c = Integer.compare(y, other.y);
+        if (c == 0) c = Integer.compare(getX(), other.getX());
+        if (c == 0) c = Integer.compare(getY(), other.getY());
         return c;
     }
 
@@ -194,7 +189,7 @@ public abstract class Item implements Comparable<Item> {
     // Returns the uncollected item at (x,y), or null. 
     public static Item getItemAt(List<Item> items, int x, int y) {
         for (Item item : items)
-            if (!item.collected && item.x == x && item.y == y) return item;
+            if (!item.collected && item.getX() == x && item.getY() == y) return item;
         return null;
     }
 

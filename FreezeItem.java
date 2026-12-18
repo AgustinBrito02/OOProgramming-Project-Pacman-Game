@@ -46,3 +46,4 @@ public class FreezeItem extends Item implements Item.Modificable {
         }
     }
 }
+

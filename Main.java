@@ -4,27 +4,54 @@ import java.util.LinkedList;
 import java.util.Queue;
 import java.util.Random;
 import java.util.Scanner;
+import java.util.ArrayList;
+import java.util.List;
+
 
 public class Main {
 
-    public static void printGrid(char[][] grid, int gridSize, int playerX, int playerY) {
+    public static void printGrid(char[][] grid, int gridSize, int playerX, 
+    		int playerY, List<Enemy> enemies) {
+    	
         System.out.println("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^");
+
         for (int i = 0; i < gridSize; i++) {
             for (int j = 0; j < gridSize; j++) {
+
                 if (i == playerX && j == playerY) {
                     System.out.print(" @ ");
                 } else if (grid[i][j] == '#') {
                     System.out.print("[H]");
                 } else {
-                    if (hasLineOfSight(grid, playerX, playerY, i, j)) {
+                    Enemy visibleEnemy = null;
+
+                    for (Enemy enemy : enemies) {
+                        if (enemy.getX() == i && enemy.getY() == j) {
+                            visibleEnemy = enemy;
+                            break;
+                        }
+                    }
+
+                    if (visibleEnemy != null &&
+                            hasLineOfSight(grid, playerX, playerY, i, j)) {
+
+                        if (visibleEnemy instanceof Guard) {
+                            System.out.print(" G ");
+                        } else {
+                            System.out.print(" C ");
+                        }
+
+                    } else if (hasLineOfSight(grid, playerX, playerY, i, j)) {
                         System.out.print("   ");
                     } else {
                         System.out.print(" ? ");
                     }
                 }
             }
+
             System.out.println();
         }
+
         System.out.println("∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨");
     }
 
@@ -116,45 +143,176 @@ public class Main {
         }
         return reachable;
     }
+    
+    public static int[] getRandomPosition(char[][] grid,
+            int playerX, int playerY, List<Enemy> enemies) {
 
-    public static void main(String[] args) {
-        int GRID_SIZE = 16;
-        int CUR_X = 7;
-        int CUR_Y = 7;
-
-        char[][] gridMain = generateGrid(GRID_SIZE, CUR_X, CUR_Y, 0.28);
-
-        Scanner scanner = new Scanner(System.in);
-        System.out.println("Controls: W (up), A (left), S (down), D (right). Type Q for exit.");
+        Random random = new Random();
 
         while (true) {
-            printGrid(gridMain, GRID_SIZE, CUR_X, CUR_Y);
+            int x = random.nextInt(grid.length);
+            int y = random.nextInt(grid[x].length);
 
-            String input = scanner.nextLine().trim().toLowerCase();
-            int nextX = CUR_X;
-            int nextY = CUR_Y;
+            if (grid[x][y] != '*') {
+                continue;
+            }
 
-            switch (input) {
-                case "w" -> nextX--;
-                case "s" -> nextX++;
-                case "a" -> nextY--;
-                case "d" -> nextY++;
-                case "q" -> {
-                    scanner.close();
-                    return;
-                }
-                default -> {
-                    System.out.println("Unknown move. Use W, A, S, D or Q.");
-                    continue;
+            if (x == playerX && y == playerY) {
+                continue;
+            }
+
+            boolean occupied = false;
+
+            for (Enemy enemy : enemies) {
+                if (enemy.getX() == x && enemy.getY() == y) {
+                    occupied = true;
+                    break;
                 }
             }
 
-            if (gridMain[nextX][nextY] != '#') {
-                CUR_X = nextX;
-                CUR_Y = nextY;
-            } else {
-                System.out.println("You can't move here. There is a wall!");
+            if (!occupied) {
+                return new int[]{x, y};
             }
         }
     }
+
+    public static void main(String[] args) {
+
+        Scanner scanner = new Scanner(System.in);
+        
+        //Adding a play again feature.
+        boolean playAgain = true;
+
+        while (playAgain) {
+        	
+        	//Resetting player position
+        	int GRID_SIZE = 16;
+            int CUR_X = 7;
+            int CUR_Y = 7;
+            
+            //Generating a new map for every replay
+            char[][] gridMain = generateGrid(GRID_SIZE, CUR_X, CUR_Y, 0.28);
+              
+            List<Enemy> enemies = new ArrayList<>();
+
+            int[] guardPosition = getRandomPosition(
+                      gridMain, CUR_X, CUR_Y, enemies);
+
+            Enemy guard = new Guard(
+                      "Guard", guardPosition[0], guardPosition[1]);
+
+            enemies.add(guard);
+
+            int[] chaosPosition = getRandomPosition(
+                      gridMain, CUR_X, CUR_Y, enemies);
+
+            Enemy chaos = new Chaos(
+                      "Chaos", chaosPosition[0], chaosPosition[1]);
+
+            enemies.add(chaos);
+            
+            Boolean gameOver = false;
+            
+            System.out.println("Controls: W (up), A (left), S (down), D (right). Type Q for exit.");
+        	
+            while (!gameOver) {
+
+                printGrid(gridMain, GRID_SIZE, CUR_X, CUR_Y, enemies);
+
+                String input = scanner.nextLine().trim().toLowerCase();
+
+                int nextX = CUR_X;
+                int nextY = CUR_Y;
+
+                switch (input) {
+                    case "w" -> nextX--;
+                    case "s" -> nextX++;
+                    case "a" -> nextY--;
+                    case "d" -> nextY++;
+
+                    case "q" -> {
+                        playAgain = false;
+                        gameOver = true;
+                    }
+
+                    default -> {
+                        System.out.println("Unknown move. Use W, A, S, D or Q.");
+                        continue;
+                    }
+                }
+
+                if (gameOver) {
+                    break;
+                }
+
+                if (gridMain[nextX][nextY] != '#') {
+
+                    CUR_X = nextX;
+                    CUR_Y = nextY;
+
+                    //Check if player has been caught
+                    for (Enemy enemy : enemies) {
+                        if (enemy.killPlayer(CUR_X, CUR_Y)) {
+                            System.out.println("You were caught by "
+                                    + enemy.getEnemyName() + "!");
+                            gameOver = true;
+                            break;
+                        }
+                    }
+
+                    if (gameOver) {
+                        break;
+                    }
+
+                    //Enemy movement
+                    for (Enemy enemy : enemies) {
+
+                        int oldX = enemy.getX();
+                        int oldY = enemy.getY();
+
+                        enemy.move(gridMain);
+
+                        //Prevent enemies bumping into each other
+                        for (Enemy other : enemies) {
+                            if (enemy != other &&
+                                    enemy.getX() == other.getX() &&
+                                    enemy.getY() == other.getY()) {
+
+                                enemy.setPosition(oldX, oldY);
+                                break;
+                            }
+                        }
+
+                        //Check if enemy has caught player
+                        if (enemy.killPlayer(CUR_X, CUR_Y)) {
+                            System.out.println("You were caught by "
+                                    + enemy.getEnemyName() + "!");
+                            gameOver = true;
+                            break;
+                        }
+                    }
+
+                    if (gameOver) {
+                        System.out.println("GAME OVER!");
+                    }
+
+                } else {
+                    System.out.println("You can't move here. There is a wall!");
+                }
+            }
+
+            //Play again option
+            if (playAgain) {
+                System.out.println("Play again? (Y/N)");
+                String answer = scanner.nextLine().trim();
+
+                playAgain = answer.equalsIgnoreCase("Y");
+            }
+        }
+
+        System.out.println("Thanks for playing!");
+        scanner.close();
+ 
+    }
 }
+
