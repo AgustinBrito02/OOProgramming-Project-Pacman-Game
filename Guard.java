@@ -1,5 +1,10 @@
 package test;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
 public class Guard extends Enemy {
 
     private int direction;
@@ -13,31 +18,62 @@ public class Guard extends Enemy {
         direction = 0;
     }
 
-    //The guard checks every direction for a wall then hugs the wall to patrol
+    // Moves straight until blocked, then picks another open direction (avoiding reverse if possible)
     @Override
     public void move(char[][] grid) {
+        if (grid == null || grid.length == 0) {
+            return;
+        }
 
-        int size = grid.length;
+        int currentX = getX();
+        int currentY = getY();
 
-        //Check right, straight, left, then backwards
-        int[] turns = {1, 0, 3, 2};
+        // 1. Try continuing straight
+        int straightX = currentX + dx[direction];
+        int straightY = currentY + dy[direction];
+        if (isWalkable(grid, straightX, straightY)) {
+            setPosition(straightX, straightY);
+            return;
+        }
 
-        for (int turn : turns) {
+        // 2. Collect all valid alternative directions
+        int oppositeDirection = (direction + 2) % 4;
+        List<Integer> alternatives = new ArrayList<>();
+        boolean canGoBack = false;
 
-            int newDirection = (direction + turn) % 4;
-
-            int nextX = getX() + dx[newDirection];
-            int nextY = getY() + dy[newDirection];
-
-            //Check map boundaries and walls
-            if (nextX >= 0 && nextX < size &&
-                nextY >= 0 && nextY < grid[nextX].length &&
-                grid[nextX][nextY] != '#') {
-
-                direction = newDirection;
-                setPosition(nextX, nextY);
-                return;
+        for (int dir = 0; dir < 4; dir++) {
+            if (dir == direction) {
+                continue;
+            }
+            int nextX = currentX + dx[dir];
+            int nextY = currentY + dy[dir];
+            if (isWalkable(grid, nextX, nextY)) {
+                if (dir == oppositeDirection) {
+                    canGoBack = true;
+                } else {
+                    alternatives.add(dir);
+                }
             }
         }
+
+        // 3. Prefer non-reverse directions; fall back to backwards only in a dead end
+        if (alternatives.isEmpty() && canGoBack) {
+            alternatives.add(oppositeDirection);
+        }
+
+        if (alternatives.isEmpty()) {
+            return; // Completely boxed in
+        }
+
+        Collections.shuffle(alternatives, ThreadLocalRandom.current());
+        int chosenDirection = alternatives.get(0);
+        direction = chosenDirection;
+        setPosition(currentX + dx[chosenDirection], currentY + dy[chosenDirection]);
+    }
+
+    private boolean isWalkable(char[][] grid, int x, int y) {
+        return x >= 0 && x < grid.length &&
+               y >= 0 && y < grid[x].length &&
+               grid[x][y] != '#';
     }
 }
