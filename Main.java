@@ -9,6 +9,11 @@ import java.util.List;
 
 
 public class Main {
+	public static final String RESET = "\u001B[0m";
+	public static final String RED = "\u001B[31m";
+	public static final String BLACK = "\u001B[30m";
+	public static final String GREEN = "\u001B[32m";
+	public static final String YELLOW = "\u001B[33m";
 
     public static void printGrid(char[][] grid, int gridSize, int playerX, 
     		int playerY, List<Enemy> enemies, List<Item> items) {
@@ -19,7 +24,7 @@ public class Main {
             for (int j = 0; j < gridSize; j++) {
 
                 if (i == playerX && j == playerY) {
-                    System.out.print(" @ ");
+                    System.out.print(YELLOW + " @ " + RESET);
                 } else if (grid[i][j] == '#') {
                     System.out.print("[H]");
                 } else {
@@ -36,9 +41,9 @@ public class Main {
                             hasLineOfSight(grid, playerX, playerY, i, j)) {
 
                         if (visibleEnemy instanceof Guard) {
-                            System.out.print(" G ");
+                            System.out.print(RED + " G " + RESET);
                         } else {
-                            System.out.print(" C ");
+                            System.out.print(RED + " C " + RESET);
                         }
 
                     } else if (hasLineOfSight(grid, playerX, playerY, i, j)) {
@@ -56,7 +61,7 @@ public class Main {
                         }
 
                         if (visibleItem != null) {
-                            System.out.print(" " + visibleItem.getSymbol() + " ");
+                            System.out.print(GREEN + " " + visibleItem.getSymbol() + " " + RESET);
                         } else {
                             System.out.print("   ");
                         }
@@ -70,7 +75,7 @@ public class Main {
             System.out.println();
         }
 
-        System.out.println("∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨");
+        System.out.println("∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨∨");
     }
 
     private static boolean hasLineOfSight(char[][] grid, int x0, int y0, int x1, int y1) {
@@ -293,8 +298,8 @@ public class Main {
                     //Check if player has been caught
                     for (Enemy enemy : enemies) {
                         if (enemy.killPlayer(CUR_X, CUR_Y)) {
-                            System.out.println("You were caught by "
-                                    + enemy.getEnemyName() + "!");
+                            System.out.println(RED + "You were caught by "
+                                    + enemy.getEnemyName() + "!" + RESET);
                             gameOver = true;
                             break;
                         }
@@ -307,7 +312,7 @@ public class Main {
 
                         collectedItem.collect(gameState);
 
-                        System.out.println("Collected: " + collectedItem.getName());
+                        System.out.println(GREEN + "Collected: " + collectedItem.getName() + RESET);
 
                         // Remove the item permanently
                         items.remove(collectedItem);
@@ -323,7 +328,7 @@ public class Main {
                     if (gameState.hasWon()) {
 
                         System.out.println();
-                        System.out.println("CONGRATULATIONS! YOU WON!");
+                        System.out.println(GREEN + "CONGRATULATIONS! YOU WON!" + RESET);
                         System.out.println("You collected every point!");
                         System.out.println(gameState);
 
