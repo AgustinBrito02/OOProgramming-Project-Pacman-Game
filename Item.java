@@ -168,19 +168,45 @@ public abstract class Item extends Entity implements Comparable<Item> {
     }
 
     //Puts each item on a random free floor cell ('*'), never on the spawn point. 
-    public static void placeItems(char[][] grid, List<Item> items, int spawnX, int spawnY)
-            throws ItemFileException {
-        List<int[]> free = new ArrayList<>();
-        for (int i = 0; i < grid.length; i++)
-            for (int j = 0; j < grid[i].length; j++)
-                if (grid[i][j] == '*' && !(i == spawnX && j == spawnY))
-                    free.add(new int[]{i, j});
+    public static void placeItems(
+            char[][] grid,
+            List<Item> items,
+            int spawnX,
+            int spawnY,
+            List<Enemy> enemies) throws ItemFileException {
 
-        if (items.size() > free.size()) {
-            throw new ItemFileException("Not enough free cells (" + free.size()
-                    + ") for " + items.size() + " items");
+        List<int[]> free = new ArrayList<>();
+
+        for (int i = 0; i < grid.length; i++) {
+            for (int j = 0; j < grid[i].length; j++) {
+
+                if (grid[i][j] != '*' || (i == spawnX && j == spawnY)) {
+                    continue;
+                }
+                
+                //Making sure the items only spawn in the free slots
+                boolean occupied = false;
+
+                for (Enemy enemy : enemies) {
+                    if (enemy.getX() == i && enemy.getY() == j) {
+                        occupied = true;
+                        break;
+                    }
+                }
+
+                if (!occupied) {
+                    free.add(new int[]{i, j});
+                }
+            }
         }
+        
+        //Error message in case the randomly generated map doesn't have enough cell for every item
+        if (items.size() > free.size()) {
+            throw new ItemFileException("Not enough free cells for all items.");
+        }
+
         Collections.shuffle(free);
+
         for (int i = 0; i < items.size(); i++) {
             items.get(i).setPosition(free.get(i)[0], free.get(i)[1]);
         }

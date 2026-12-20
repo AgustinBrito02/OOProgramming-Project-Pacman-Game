@@ -9,11 +9,11 @@ public class GoldenPointItem extends PointItem {
     }
 
     public GoldenPointItem(String name, int points) {
-        this(name, points, -1, -1);
+        this(name, points,  -1, -1);
     }
 
     public GoldenPointItem(String name, int points, int x, int y) {
-        super(name, points, 'G', x, y);
+        super(name, points, '$', x, y);
     }
 
     //Points like a normal point item, plus a short freeze as a bonus 

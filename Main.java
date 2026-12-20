@@ -11,7 +11,7 @@ import java.util.List;
 public class Main {
 
     public static void printGrid(char[][] grid, int gridSize, int playerX, 
-    		int playerY, List<Enemy> enemies) {
+    		int playerY, List<Enemy> enemies, List<Item> items) {
     	
         System.out.println("^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^");
 
@@ -42,7 +42,25 @@ public class Main {
                         }
 
                     } else if (hasLineOfSight(grid, playerX, playerY, i, j)) {
-                        System.out.print("   ");
+
+                        Item visibleItem = null;
+
+                        for (Item item : items) {
+                            if (!item.isCollected() &&
+                                    item.getX() == i &&
+                                    item.getY() == j) {
+
+                                visibleItem = item;
+                                break;
+                            }
+                        }
+
+                        if (visibleItem != null) {
+                            System.out.print(" " + visibleItem.getSymbol() + " ");
+                        } else {
+                            System.out.print("   ");
+                        }
+
                     } else {
                         System.out.print(" ? ");
                     }
@@ -211,13 +229,35 @@ public class Main {
 
             enemies.add(chaos);
             
+            //Creating items for the new game
+            List<Item> items = Item.defaultItems();
+
+            //Placing the items randomly on the map
+            try {
+                Item.placeItems(gridMain, items, CUR_X, CUR_Y, enemies);
+            //Checks if there are enough places to spawn items, if not sends error message
+            } catch (Item.ItemFileException e) {
+                System.out.println(e.getMessage());
+                scanner.close();
+                return;
+            }
+
+            //Setting the score target
+            int targetScore = Item.totalPoints(items);
+
+            Item.GameState gameState = new Item.GameState(targetScore);
+            
             Boolean gameOver = false;
             
+            //Controls
             System.out.println("Controls: W (up), A (left), S (down), D (right). Type Q for exit.");
+            
+            //Game score
+            System.out.println(gameState);
         	
             while (!gameOver) {
 
-                printGrid(gridMain, GRID_SIZE, CUR_X, CUR_Y, enemies);
+                printGrid(gridMain, GRID_SIZE, CUR_X, CUR_Y, enemies, items);
 
                 String input = scanner.nextLine().trim().toLowerCase();
 
@@ -259,38 +299,79 @@ public class Main {
                             break;
                         }
                     }
+                    
+                    //Check if player has collected an item
+                    Item collectedItem = Item.getItemAt(items, CUR_X, CUR_Y);
+
+                    if (collectedItem != null) {
+
+                        collectedItem.collect(gameState);
+
+                        System.out.println("Collected: " + collectedItem.getName());
+
+                        // Remove the item permanently
+                        items.remove(collectedItem);
+
+                        System.out.println(gameState);
+                    }
 
                     if (gameOver) {
                         break;
                     }
+                    
+                    //Check if player has collected every point item
+                    if (gameState.hasWon()) {
 
-                    //Enemy movement
-                    for (Enemy enemy : enemies) {
+                        System.out.println();
+                        System.out.println("CONGRATULATIONS! YOU WON!");
+                        System.out.println("You collected every point!");
+                        System.out.println(gameState);
 
-                        int oldX = enemy.getX();
-                        int oldY = enemy.getY();
+                        gameOver = true;
+                        break;
+                    }
 
-                        enemy.move(gridMain);
+                    //Freeze mechanic
+                    if (gameState.isEnemiesFrozen()) {
 
-                        //Prevent enemies bumping into each other
-                        for (Enemy other : enemies) {
-                            if (enemy != other &&
-                                    enemy.getX() == other.getX() &&
-                                    enemy.getY() == other.getY()) {
+                        System.out.println("Enemies are frozen for "
+                                + "this turn!");
 
-                                enemy.setPosition(oldX, oldY);
+                    } else {
+
+                        for (Enemy enemy : enemies) {
+
+                            int oldX = enemy.getX();
+                            int oldY = enemy.getY();
+
+                            enemy.move(gridMain);
+
+                            // Prevent enemies from bumping into each other
+                            for (Enemy other : enemies) {
+
+                                if (enemy != other &&
+                                        enemy.getX() == other.getX() &&
+                                        enemy.getY() == other.getY()) {
+
+                                    enemy.setPosition(oldX, oldY);
+                                    break;
+                                }
+                            }
+
+                            //Check if enemy caught the player
+                            if (enemy.killPlayer(CUR_X, CUR_Y)) {
+
+                                System.out.println("You were caught by "
+                                        + enemy.getEnemyName() + "!");
+
+                                gameOver = true;
                                 break;
                             }
                         }
-
-                        //Check if enemy has caught player
-                        if (enemy.killPlayer(CUR_X, CUR_Y)) {
-                            System.out.println("You were caught by "
-                                    + enemy.getEnemyName() + "!");
-                            gameOver = true;
-                            break;
-                        }
                     }
+
+                    //Reduce the freeze counter
+                    gameState.tick();
 
                     if (gameOver) {
                         System.out.println("GAME OVER!");
